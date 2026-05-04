@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <title>Essay Analysis Result - Essay Scorer</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; background-color: #f4f4f9; margin: 0; padding: 0; }
+        .navbar { background-color: #fff; padding: 0 40px; border-bottom: 1px solid #e8e8e8; display: flex; justify-content: space-between; align-items: center; height: 64px; }
+        .navbar a { color: #333; text-decoration: none; font-weight: 500; padding: 10px 15px; border-radius: 8px; transition: background-color 0.3s; }
+        .navbar a:hover { background-color: #f0f2f5; }
+        .navbar .brand { font-size: 20px; font-weight: bold; }
+        .container { max-width: 800px; margin: 40px auto; }
+        .essay-content { background: #fff; padding: 40px; border-radius: 12px; box-shadow: 0 8px 16px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        .essay-content h2 { margin-top: 0; }
+        .essay-content pre { white-space: pre-wrap; word-wrap: break-word; font-size: 16px; line-height: 1.6; font-family: inherit; }
+        .results-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+        .card { background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.05); border: 1px solid #e8e8e8; }
+        .card h2 { font-size: 20px; color: #333; margin-top: 0; border-bottom: 1px solid #eee; padding-bottom: 10px; margin-bottom: 15px; }
+        .score-card h2 { color: #007bff; }
+        .score-card p { font-size: 48px; font-weight: bold; color: #007bff; text-align: center; margin: 10px 0 0; }
+        .stat-item { display: flex; justify-content: space-between; align-items: center; font-size: 16px; padding: 8px 0; border-bottom: 1px solid #f0f0f0; }
+        .stat-item:last-child { border-bottom: none; }
+        .stat-item span:first-child { color: #555; }
+        .stat-item span:last-child { font-weight: bold; color: #333; }
+        .word-badge { background-color: #fff0f6; border: 1px solid #ffadd2; color: #c41d7f; padding: 5px 10px; border-radius: 12px; font-size: 14px; }
+        .grammar-error { border-left: 4px solid #f5222d; padding: 10px 15px; margin-bottom: 15px; background: #fff1f0; border-radius: 4px; }
+        .grammar-error .message { font-weight: bold; display: block; margin-bottom: 5px; }
+        .grammar-error .context { font-style: italic; color: #555; }
+        .grammar-error .context .highlight { color: #f5222d; font-weight: bold; text-decoration: underline; }
+        .grammar-error .suggestions { margin-top: 8px; font-size: 14px; }
+        .grammar-error .suggestions strong { color: #389e0d; }
+        .grammar-error .suggestions code { background: #f6ffed; border: 1px solid #b7eb8f; padding: 2px 6px; border-radius: 4px; }
+        .btn-download {
+            background-color: #28a745;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 5px;
+            text-decoration: none;
+            font-weight: bold;
+            transition: background-color 0.3s;
+        }
+        .btn-download:hover {
+            background-color: #218838;
+        }
+    </style>
+</head>
+<body>
+    <div class="navbar">
+        <a href="{{ url_for('index') }}" class="brand">Essay Scorer</a>
+        <div>
+            <a href="{{ url_for('profile') }}">Profile</a>
+            <a href="{{ url_for('logout') }}">Logout</a>
+        </div>
+    </div>
+
+    <div class="container">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <h1 style="margin: 0;">Analysis Result</h1>
+            <a href="{{ url_for('download_pdf', essay_id=essay.id) }}" class="btn-download">Download PDF</a>
+        </div>
+
+        <div class="essay-content">
+            <h2>Essay Submitted on {{ essay.timestamp.strftime('%Y-%m-%d') }}</h2>
+            <pre>{{ essay.content }}</pre>
+        </div>
+
+        <div class="results-grid">
+            <!-- Score Card -->
+            <div class="card score-card">
+                <h2>Overall Score</h2>
+                <p>{{ essay.score }} <span style="font-size: 24px; color: #555;">/ 100</span></p>
+            </div>
+
+            <!-- Text Statistics Card -->
+            <div class="card">
+                <h2>Text Statistics</h2>
+                <div class="stat-item"><span>Word Count</span> <span>{{ feedback.stats.word_count }}</span></div>
+                <div class="stat-item"><span>Sentence Count</span> <span>{{ feedback.stats.sentence_count }}</span></div>
+                <div class="stat-item"><span>Avg. Sentence Length</span> <span>{{ feedback.stats.avg_sentence_length }} words</span></div>
+            </div>
+
+            <!-- Vocabulary Analysis Card -->
+            <div class="card">
+                <h2>Vocabulary Analysis</h2>
+                <div class="stat-item"><span>Lexical Diversity</span> <span>{{ feedback.vocab.lexical_diversity }}%</span></div>
+                {% if feedback.vocab.overused_words %}
+                    <div class="stat-item"><span>Overused Words</span></div>
+                    <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px;">
+                        {% for word, count in feedback.vocab.overused_words.items() %}\
+                            <span class="word-badge">{{ word }} ({{ count }})</span>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Grammar & Spelling Issues Card -->
+        {% if feedback.grammar_errors or feedback.misspelled_words %}
+        <div class="card" style="margin-top: 20px;">
+            <h2>Grammar & Spelling Issues</h2>
+            {% if not feedback.grammar_errors and not feedback.misspelled_words %}
+                <p>Great job! No issues found.</p>
+            {% endif %}
+            {% for error in feedback.grammar_errors %}
+                <div class="grammar-error">
+                    <span class="message">{{ error.message }}</span>
+                    <span class="context">
+                        ...{{ error.context.replace(error.matched_text, '<span class="highlight">' + error.matched_text + '</span>')|safe }}...
+                    </span>
+                    {% if error.replacements %}
+                    <div class="suggestions">
+                        <strong>Suggestions:</strong>
+                        {% for suggestion in error.replacements[:3] %}
+                            <code>{{ suggestion }}</code>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+            {% endfor %}
+            {% if feedback.misspelled_words %}
+                <div class="grammar-error" style="border-left-color: #faad14; background: #fffbe6;">
+                    <span class="message">Possible Spelling Mistakes</span>
+                    <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px;">
+                        {% for word in feedback.misspelled_words %}
+                            <span class="word-badge">{{ word }}</span>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</body>
+</html>

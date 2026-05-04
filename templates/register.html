@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <title>Register - Essay Scorer</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; background-color: #f4f4f9; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .auth-container { background: #fff; padding: 40px; border-radius: 12px; box-shadow: 0 8px 16px rgba(0,0,0,0.1); width: 100%; max-width: 400px; }
+        h1 { color: #2c3e50; text-align: center; margin-bottom: 20px; }
+        .form-field { margin-bottom: 20px; }
+        label { display: block; margin-bottom: 5px; font-weight: 500; color: #555; }
+        input[type="text"], input[type="password"] { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; font-size: 16px; }
+        .error { color: #dc3545; font-size: 14px; margin-top: 5px; }
+        button { width: 100%; padding: 15px; background-color: #28a745; color: white; border: none; border-radius: 8px; font-size: 18px; cursor: pointer; transition: background-color 0.3s ease; }
+        button:hover { background-color: #218838; }
+        .switch-form { text-align: center; margin-top: 20px; }
+        .switch-form a { color: #007bff; text-decoration: none; font-weight: 500; }
+    </style>
+</head>
+<body>
+    <div class="auth-container">
+        <h1>Create Account</h1>
+        <form action="" method="post">
+            {{ form.hidden_tag() }}
+            <div class="form-field">
+                {{ form.username.label }}<br>
+                {{ form.username(size=32) }}
+                {% for error in form.username.errors %}
+                <span class="error">[{{ error }}]</span>
+                {% endfor %}
+            </div>
+            <div class="form-field">
+                {{ form.email.label }}<br>
+                <input type="email" id="email" name="email" placeholder="you@example.com" style="width:70%;padding:12px;border:1px solid #ddd;border-radius:8px;box-sizing:border-box;font-size:16px;">
+                <button type="button" id="send-code-btn" style="width:28%;padding:12px;border:1px solid #28a745;background:#28a745;color:#fff;border-radius:8px;cursor:pointer;">Send Code</button>
+                <small id="email-feedback" style="display:block;margin-top:5px;"></small>
+                {% for error in form.email.errors %}
+                <span class="error">[{{ error }}]</span>
+                {% endfor %}
+            </div>
+            <div class="form-field">
+                {{ form.verification_code.label }}<br>
+                {{ form.verification_code(size=32, placeholder="6 位验证码") }}
+                {% for error in form.verification_code.errors %}
+                <span class="error">[{{ error }}]</span>
+                {% endfor %}
+            </div>
+            <div class="form-field">
+                {{ form.password.label }}<br>
+                {{ form.password(size=32) }}
+                {% for error in form.password.errors %}
+                <span class="error">[{{ error }}]</span>
+                {% endfor %}
+            </div>
+            <div class="form-field">
+                {{ form.password2.label }}<br>
+                {{ form.password2(size=32) }}
+                {% for error in form.password2.errors %}
+                <span class="error">[{{ error }}]</span>
+                {% endfor %}
+            </div>
+            <p>{{ form.submit() }}</p>
+        </form>
+        <script>
+        document.getElementById('send-code-btn').addEventListener('click', function(){
+            const email = document.getElementById('email').value.trim();
+            const fb  = document.getElementById('email-feedback');
+            const btn = this;
+            if(!email){ fb.textContent='Please enter your email first.'; fb.style.color='red'; return; }
+            btn.disabled=true; btn.textContent='Sending…'; fb.textContent='';
+            fetch('/send-code', {
+                method:'POST',
+                headers:{'Content-Type':'application/json'},
+                body: JSON.stringify({email})
+            })
+            .then(r=>r.json())
+            .then(data=>{
+                if(data.success){ fb.textContent=data.success; fb.style.color='green'; let cd=60;
+                    btn.textContent=`Resend in ${cd}s`;
+                    const t=setInterval(()=>{ cd--; btn.textContent=`Resend in ${cd}s`;
+                        if(cd<=0){ clearInterval(t); btn.textContent='Send Code'; btn.disabled=false; }},1000);
+                }else{ fb.textContent=data.error||'Unknown error'; fb.style.color='red'; btn.disabled=false; btn.textContent='Send Code'; }
+            })
+            .catch(err=>{ console.error(err); fb.textContent='Network error'; fb.style.color='red'; btn.disabled=false; btn.textContent='Send Code'; });
+        });
+        </script>
+        <div class="switch-form">
+            Already have an account? <a href="{{ url_for('login') }}">Sign In</a>
+        </div>
+    </div>
+</body>
+</html>

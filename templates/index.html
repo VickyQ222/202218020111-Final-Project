@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <title>Automatic English Essay Scoring System</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; background-color: #f4f4f9; margin: 0; padding: 0; }
+        .navbar {
+            background-color: #fff;
+            padding: 0 40px;
+            border-bottom: 1px solid #e8e8e8;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            height: 64px;
+        }
+        .navbar a {
+            color: #333;
+            text-decoration: none;
+            font-weight: 500;
+            padding: 10px 15px;
+            border-radius: 8px;
+            transition: background-color 0.3s;
+        }
+        .navbar a:hover { background-color: #f0f2f5; }
+        .navbar .brand { font-size: 20px; font-weight: bold; }
+        .container { max-width: 800px; margin: 40px auto; background: #fff; padding: 40px; border-radius: 12px; box-shadow: 0 8px 16px rgba(0,0,0,0.1); }
+        h1 { color: #2c3e50; text-align: center; margin-bottom: 30px; }
+        textarea { width: 100%; box-sizing: border-box; height: 280px; padding: 15px; border-radius: 8px; border: 1px solid #ddd; margin-top: 10px; font-size: 16px; line-height: 1.6; resize: vertical; }
+        button { display: block; width: 100%; padding: 15px; background-color: #007bff; color: white; border: none; border-radius: 8px; font-size: 18px; font-weight: 500; cursor: pointer; margin-top: 20px; transition: background-color 0.3s ease; }
+        button:hover { background-color: #0056b3; }
+
+        .upload-section {
+            margin-top: 20px;
+            text-align: center;
+        }
+        .upload-label {
+            font-weight: 500;
+            margin-right: 10px;
+            color: #555;
+        }
+
+        .custom-words-section {
+            margin-top: 20px;
+            text-align: center;
+        }
+        .custom-words-section label {
+            display: block;
+            margin-bottom: 10px;
+            font-weight: 500;
+            color: #555;
+        }
+        .custom-words-section input {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .results-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; margin-top: 40px; }
+        .card { background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.05); border: 1px solid #e8e8e8; }
+        .card h2 { font-size: 20px; color: #333; margin-top: 0; border-bottom: 1px solid #eee; padding-bottom: 10px; margin-bottom: 15px; }
+        .score-card h2 { color: #007bff; }
+        .score-card p { font-size: 48px; font-weight: bold; color: #007bff; text-align: center; margin: 10px 0 0; }
+        .stat-item { display: flex; justify-content: space-between; align-items: center; font-size: 16px; padding: 8px 0; border-bottom: 1px solid #f0f0f0; }
+        .stat-item:last-child { border-bottom: none; }
+        .stat-item span:first-child { color: #555; }
+        .stat-item span:last-child { font-weight: bold; color: #333; }
+        .word-badge { background-color: #fff0f6; border: 1px solid #ffadd2; color: #c41d7f; padding: 5px 10px; border-radius: 12px; font-size: 14px; }
+        .grammar-error { border-left: 4px solid #f5222d; padding: 10px 15px; margin-bottom: 15px; background: #fff1f0; border-radius: 4px; }
+        .grammar-error .message { font-weight: bold; display: block; margin-bottom: 5px; }
+        .grammar-error .context { font-style: italic; color: #555; }
+        .grammar-error .context .highlight { color: #f5222d; font-weight: bold; text-decoration: underline; }
+        .grammar-error .suggestions { margin-top: 8px; font-size: 14px; }
+        .grammar-error .suggestions strong { color: #389e0d; }
+        .grammar-error .suggestions code { background: #f6ffed; border: 1px solid #b7eb8f; padding: 2px 6px; border-radius: 4px; }
+        .btn-download {
+            display: inline-block;
+            padding: 10px 20px;
+            background-color: #28a745;
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 500;
+            transition: background-color 0.3s ease;
+        }
+        .btn-download:hover {
+            background-color: #218838;
+        }
+    </style>
+</head>
+<body>
+    <div class="navbar">
+        <a href="{{ url_for('index') }}" class="brand">Essay Scorer</a>
+        <div>
+            <a href="{{ url_for('profile') }}">Profile</a>
+            <a href="{{ url_for('logout') }}">Logout</a>
+        </div>
+    </div>
+    <div class="container">
+        <h1>Automatic English Essay Scoring System</h1>
+        <p style="text-align: center; color: #555; margin-bottom: 20px;">Enter your essay in the text box below or upload a .docx or .pdf file to get a score and detailed feedback.</p>
+        <form action="/" method="post" enctype="multipart/form-data">
+            <textarea name="essay" placeholder="Enter your essay here, or upload a file below...">{{ essay or '' }}</textarea>
+
+            <div class="upload-section">
+                <label for="doc-upload" class="upload-label">Or upload a .docx or .pdf file:</label>
+                <input type="file" id="doc-upload" name="document" accept=".docx,.pdf">
+            </div>
+
+            <div class="custom-words-section">
+                <label for="custom-words-input">Words to Ignore (comma-separated):</label><br>
+                <input type="text" id="custom-words-input" name="custom_words" placeholder="e.g., proper nouns, acronyms, ...">
+            </div>
+
+            <button type="submit">Analyze My Essay</button>
+        </form>
+
+        {% if score is not none %}
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <h2>Analysis Result</h2>
+            {% if current_user.is_authenticated and essay_id %}
+                <a href="{{ url_for('download_pdf', essay_id=essay_id) }}" class="btn-download">Download PDF Report</a>
+            {% endif %}
+        </div>
+        <div class="results-grid">
+            <!-- 评分卡片 -->
+            <div class="card score-card">
+                <h2>Overall Score</h2>
+                <p>{{ score }} <span style="font-size: 24px; color: #555;">/ 100</span></p>
+            </div>
+
+            <!-- 文本统计卡片 -->
+            <div class="card">
+                <h2>Text Statistics</h2>
+                <div class="stat-item"><span>Word Count</span> <span>{{ stats.word_count }}</span></div>
+                <div class="stat-item"><span>Sentence Count</span> <span>{{ stats.sentence_count }}</span></div>
+                <div class="stat-item"><span>Avg. Sentence Length</span> <span>{{ stats.avg_sentence_length }} words</span></div>
+            </div>
+
+            <!-- 词汇分析卡片 -->
+            <div class="card">
+                <h2>Vocabulary Analysis</h2>
+                <div class="stat-item"><span>Lexical Diversity</span> <span>{{ vocab.lexical_diversity }}%</span></div>
+                {% if vocab.overused_words %}
+                    <div class="stat-item"><span>Overused Words</span></div>
+                    <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px;">
+                        {% for word, count in vocab.overused_words.items() %}\
+                            <span class="word-badge">{{ word }} ({{ count }})</span>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- 语法与拼写错误卡片 -->
+        {% if grammar_errors or misspelled_words %}
+        <div class="card" style="margin-top: 20px;">
+            <h2>Grammar & Spelling Issues</h2>
+            {% if not grammar_errors and not misspelled_words %}
+                <p>Great job! No issues found.</p>
+            {% endif %}
+            {% for error in grammar_errors %}
+                <div class="grammar-error">
+                    <span class="message">{{ error.message }}</span>
+                    <span class="context">
+                        ...{{ error.context.replace(error.matched_text, '<span class="highlight">' + error.matched_text + '</span>')|safe }}...
+                    </span>
+                    {% if error.replacements %}
+                    <div class="suggestions">
+                        <strong>Suggestions:</strong>
+                        {% for suggestion in error.replacements[:3] %}
+                            <code>{{ suggestion }}</code>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+            {% endfor %}
+            {% if misspelled_words %}
+                <div class="grammar-error" style="border-left-color: #faad14; background: #fffbe6;">
+                    <span class="message">Possible Spelling Mistakes</span>
+                    <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px;">
+                        {% for word in misspelled_words %}
+                            <span class="word-badge">{{ word }}</span>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+        {% endif %}
+
+    </div>
+</body>
+</html>

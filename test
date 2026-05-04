@@ -1,0 +1,145 @@
+import os
+import torch
+from torch.utils.data import Dataset, DataLoader
+from transformers import BertTokenizer, BertModel
+from torch import nn
+from evaluate import evaluation
+
+# =============================
+# Dataset
+# =============================
+class EssayDataset(Dataset):
+    def __init__(self, file_path, tokenizer, max_len=512):
+        self.samples = []
+        self.tokenizer = tokenizer
+        self.max_len = max_len
+
+        with open(file_path, "r", encoding="utf8") as f:
+            for line in f:
+                essay_id, text, label = line.strip().split("\t")
+                self.samples.append((text, float(label)))
+
+    def __len__(self):
+        return len(self.samples)
+
+    def __getitem__(self, idx):
+        text, label = self.samples[idx]
+
+        encoding = self.tokenizer(
+            text,
+            padding="max_length",
+            truncation=True,
+            max_length=self.max_len,
+            return_tensors="pt"
+        )
+
+        input_ids = encoding["input_ids"].squeeze(0)
+        attention_mask = encoding["attention_mask"].squeeze(0)
+
+        length_feature = len(text.split()) / 500.0
+
+        return input_ids, attention_mask, torch.tensor(length_feature), torch.tensor(label)
+
+
+# =============================
+# Model
+# =============================
+class AESModel(nn.Module):
+    def __init__(self, bert_path):
+        super().__init__()
+
+        self.bert = BertModel.from_pretrained(
+            bert_path,
+            local_files_only=True
+        )
+
+        hidden = self.bert.config.hidden_size
+
+        self.regressor = nn.Sequential(
+            nn.Linear(hidden + 1, 256),
+            nn.ReLU(),
+            nn.Linear(256, 1)
+        )
+
+    def forward(self, input_ids, attention_mask, length_feature):
+
+        outputs = self.bert(
+            input_ids=input_ids,
+            attention_mask=attention_mask
+        )
+
+        cls = outputs.last_hidden_state[:, 0]
+
+        length_feature = length_feature.unsqueeze(1)
+
+        x = torch.cat([cls, length_feature], dim=1)
+
+        score = self.regressor(x)
+
+        return score.squeeze(-1)
+
+
+# =============================
+# Evaluate
+# =============================
+def evaluate_model(model, loader, device):
+
+    model.eval()
+
+    preds = []
+    labels_all = []
+
+    with torch.no_grad():
+
+        for input_ids, mask, length_feature, labels in loader:
+
+            input_ids = input_ids.to(device)
+            mask = mask.to(device)
+            length_feature = length_feature.to(device)
+
+            pred = model(input_ids, mask, length_feature)
+
+            preds.extend(pred.cpu().numpy())
+            labels_all.extend(labels.numpy())
+
+    result = evaluation(labels_all, preds)
+
+    print("\n===== TEST RESULT =====")
+    print("Pearson:", result[7])
+    print("QWK:", result[8])
+
+
+# =============================
+# Main
+# =============================
+def main():
+
+    device = "mps" if torch.backends.mps.is_available() else "cpu"
+
+    tokenizer = BertTokenizer.from_pretrained(
+        "bert-base-uncased",
+        local_files_only=True
+    )
+
+    model = AESModel("bert-base-uncased")
+
+    # 👉 加载你训练好的模型
+    model.load_state_dict(torch.load("model/best_model/model.pt"))
+
+    model.to(device)
+
+    test_dataset = EssayDataset("data/test.txt", tokenizer)
+
+    test_loader = DataLoader(
+        test_dataset,
+        batch_size=8,
+        num_workers=2
+    )
+
+    print("Testing best model...")
+
+    evaluate_model(model, test_loader, device)
+
+
+if __name__ == "__main__":
+    main()

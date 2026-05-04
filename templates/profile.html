@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <title>My Profile - Essay Scorer</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; background-color: #f4f4f9; margin: 0; padding: 0; }
+        .navbar { background-color: #fff; padding: 0 40px; border-bottom: 1px solid #e8e8e8; display: flex; justify-content: space-between; align-items: center; height: 64px; }
+        .navbar a { color: #333; text-decoration: none; font-weight: 500; padding: 10px 15px; border-radius: 8px; transition: background-color 0.3s; }
+        .navbar a:hover { background-color: #f0f2f5; }
+        .navbar .brand { font-size: 20px; font-weight: bold; }
+        .container { max-width: 800px; margin: 40px auto; background: #fff; padding: 40px; border-radius: 12px; box-shadow: 0 8px 16px rgba(0,0,0,0.1); }
+        h1 { color: #2c3e50; margin-bottom: 30px; }
+        .profile-item { font-size: 18px; margin-bottom: 20px; }
+        .profile-item strong { color: #555; min-width: 120px; display: inline-block; }
+        .btn { display: inline-block; padding: 12px 24px; background-color: #007bff; color: white; border: none; border-radius: 8px; font-size: 16px; text-decoration: none; text-align: center; transition: background-color 0.3s ease; }
+        .btn:hover { background-color: #0056b3; }
+    </style>
+</head>
+<body>
+    <div class="navbar">
+        <a href="{{ url_for('index') }}" class="brand">Essay Scorer</a>
+        <div>
+            <a href="{{ url_for('profile') }}">Profile</a>
+            <a href="{{ url_for('logout') }}">Logout</a>
+        </div>
+    </div>
+    <div class="container">
+        <h1>My Profile</h1>
+        <div class="profile-item">
+            <strong>Username:</strong> <span>{{ user.username }}</span>
+        </div>
+        <hr style="border: 0; border-top: 1px solid #eee; margin: 30px 0;">
+        <a href="{{ url_for('history') }}" class="btn">View My Submission History</a>
+    </div>
+</body>
+</html>

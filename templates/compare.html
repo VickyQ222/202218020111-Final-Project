@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+
+{% block title %}Essay Comparison{% endblock %}
+
+{% block content %}
+<div class="compare-container">
+    <h2>Essay Comparison Analysis</h2>
+    <div class="comparison-grid">
+        <!-- Column for Essay 1 -->
+        <div class="essay-column">
+            <h3>Essay 1</h3>
+            <div class="card">
+                <div class="card-header">
+                    <strong>Score: {{ essay1.score }}</strong>
+                    <small class="text-muted">Submitted on: {{ essay1.timestamp.strftime('%Y-%m-%d %H:%M') }}</small>
+                </div>
+                <div class="card-body">
+                    <h4>Original Text</h4>
+                    <p class="essay-content">{{ essay1.content }}</p>
+                </div>
+                <div class="card-footer">
+                    <h4>Analysis Report</h4>
+                    <!-- Spelling Suggestions -->
+                     {% if analysis1 and analysis1['misspelled_words'] %}
+                         <h5>Spelling Suggestions</h5>
+                         <ul>
+                             {% for word in analysis1['misspelled_words'] %}
+                                 <li>"{{ word }}"</li>
+                             {% endfor %}
+                         </ul>
+                     {% endif %}
+                     <!-- Grammar Suggestions -->
+                     {% if analysis1 and analysis1['grammar_errors'] %}
+                         <h5>Grammar Suggestions</h5>
+                         <ul>
+                             {% for error in analysis1['grammar_errors'] %}
+                                 <li>{{ error['message'] }} (Error in: "{{ error['matched_text'] }}")</li>
+                             {% endfor %}
+                         </ul>
+                     {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Column for Essay 2 -->
+        <div class="essay-column">
+            <h3>Essay 2</h3>
+            <div class="card">
+                <div class="card-header">
+                    <strong>Score: {{ essay2.score }}</strong>
+                    <small class="text-muted">Submitted on: {{ essay2.timestamp.strftime('%Y-%m-%d %H:%M') }}</small>
+                </div>
+                <div class="card-body">
+                    <h4>Original Text</h4>
+                    <p class="essay-content">{{ essay2.content }}</p>
+                </div>
+                <div class="card-footer">
+                    <h4>Analysis Report</h4>
+                    <!-- Spelling Suggestions -->
+                     {% if analysis2 and analysis2['misspelled_words'] %}
+                         <h5>Spelling Suggestions</h5>
+                         <ul>
+                             {% for word in analysis2['misspelled_words'] %}
+                                 <li>"{{ word }}"</li>
+                             {% endfor %}
+                         </ul>
+                     {% endif %}
+                     <!-- Grammar Suggestions -->
+                     {% if analysis2 and analysis2['grammar_errors'] %}
+                         <h5>Grammar Suggestions</h5>
+                         <ul>
+                             {% for error in analysis2['grammar_errors'] %}
+                                 <li>{{ error['message'] }} (Error in: "{{ error['matched_text'] }}")</li>
+                             {% endfor %}
+                         </ul>
+                     {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    <a href="{{ url_for('history') }}" class="btn btn-secondary mt-3">Back to History</a>
+</div>
+{% endblock %}

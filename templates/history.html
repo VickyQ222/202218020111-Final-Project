@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <title>Submission History - Essay Scorer</title>
+    <!-- Import ECharts -->
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.3.3/dist/echarts.min.js"></script>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; background-color: #f4f4f9; margin: 0; padding: 0; }
+        .navbar { background-color: #fff; padding: 0 40px; border-bottom: 1px solid #e8e8e8; display: flex; justify-content: space-between; align-items: center; height: 64px; }
+        .navbar a { color: #333; text-decoration: none; font-weight: 500; padding: 10px 15px; border-radius: 8px; transition: background-color 0.3s; }
+        .navbar a:hover { background-color: #f0f2f5; }
+        .navbar .brand { font-size: 20px; font-weight: bold; }
+        .container { max-width: 800px; margin: 40px auto; background: #fff; padding: 40px; border-radius: 12px; box-shadow: 0 8px 16px rgba(0,0,0,0.1); }
+        h1 { color: #2c3e50; margin-bottom: 30px; }
+        .history-table { width: 100%; border-collapse: collapse; }
+        .history-table th, .history-table td { padding: 15px; text-align: left; border-bottom: 1px solid #ddd; }
+        .history-table th { background-color: #f8f9fa; }
+        .history-table tr:hover { background-color: #f1f1f1; }
+        .history-table a { color: #007bff; text-decoration: none; font-weight: 500; }
+    </style>
+</head>
+<body>
+    <div class="navbar">
+        <a href="{{ url_for('index') }}" class="brand">Essay Scorer</a>
+        <div>
+            <a href="{{ url_for('profile') }}">Profile</a>
+            <a href="{{ url_for('logout') }}">Logout</a>
+        </div>
+    </div>
+    <div class="container">
+        <h1>Submission History</h1>
+
+        <!-- Chart Container -->
+        <div id="chart" style="width: 100%; height: 400px; margin-bottom: 40px;"></div>
+
+        {% if essays %}
+            <form id="compare-form" action="{{ url_for('compare') }}" method="post">
+                <table class="history-table">
+                    <thead>
+                        <tr>
+                            <th>Select</th>
+                            <th>Date</th>
+                            <th>Score</th>
+                            <th>Preview</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for essay in essays %}
+                        <tr>
+                            <td><input type="checkbox" name="essay_ids" value="{{ essay.id }}"></td>
+                            <td>{{ essay.timestamp.strftime('%Y-%m-%d %H:%M') }}</td>
+                            <td><strong>{{ essay.score }}</strong> / 100</td>
+                            <td>{{ essay.content[:50] }}...</td>
+                            <td><a href="{{ url_for('result', essay_id=essay.id) }}">View Details</a></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                <button type="submit" style="margin-top: 20px; padding: 10px 20px; background-color: #007bff; color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 16px;">Compare Selected</button>
+            </form>
+        {% else %}
+            <p>You haven't submitted any essays yet. <a href="{{ url_for('index') }}">Start by analyzing one!</a></p>
+        {% endif %}
+    </div>
+
+    <script type="text/javascript">
+        // Convert JSON data passed from Flask to a JS object
+        var chartData = {{ chart_data | tojson }};
+
+        // Initialize the chart only when there is data
+        if (chartData.dates && chartData.dates.length > 0) {
+            var chartDom = document.getElementById('chart');
+            var myChart = echarts.init(chartDom);
+            var option;
+
+            option = {
+                title: {
+                    text: 'Score Trend',
+                    left: 'center'
+                },
+                tooltip: {
+                    trigger: 'axis'
+                },
+                xAxis: {
+                    type: 'category',
+                    data: chartData.dates
+                },
+                yAxis: {
+                    type: 'value',
+                    min: 0,
+                    max: 100
+                },
+                series: [
+                    {
+                        name: 'Score',
+                        data: chartData.scores,
+                        type: 'line',
+                        smooth: true,
+                        markPoint: {
+                            data: [
+                                {type: 'max', name: 'Max'},
+                                {type: 'min', name: 'Min'}
+                            ]
+                        },
+                        markLine: {
+                            data: [
+                                {type: 'average', name: 'Avg'}
+                            ]
+                        }
+                    }
+                ]
+            };
+
+            option && myChart.setOption(option);
+        }
+
+        // Handle compare form submission
+        const compareForm = document.getElementById('compare-form');
+        if (compareForm) {
+            compareForm.addEventListener('submit', function(event) {
+                const checkboxes = document.querySelectorAll('input[name="essay_ids"]:checked');
+                if (checkboxes.length !== 2) {
+                    alert('Please select exactly two essays to compare.');
+                    event.preventDefault();
+                }
+            });
+        }
+    </script>
+</body>
+</html>
